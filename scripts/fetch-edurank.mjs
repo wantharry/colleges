@@ -232,6 +232,31 @@ function extractUniversityCards(html, countryMeta) {
   return rows;
 }
 
+function extractAdmissions(html) {
+  const $ = cheerio.load(html);
+  const requirements = {};
+
+  $("table.adm-req tr").each((_, row) => {
+    const tr = $(row);
+    const label = cleanText(tr.find("th").first().text());
+    const value = cleanText(tr.find("td").first().text());
+
+    if (label && value) {
+      requirements[label] = value;
+    }
+  });
+
+  const description = cleanText($("meta[name='description']").attr("content") || "");
+  const satMatch = description.match(/average SAT - ([\d,]+)/i);
+  const actMatch = description.match(/average ACT - ([\d,]+)/i);
+
+  return {
+    averageSat: satMatch ? satMatch[1].replace(/,/g, "") : "",
+    averageAct: actMatch ? actMatch[1].replace(/,/g, "") : "",
+    requirements
+  };
+}
+
 async function main() {
   const maxCountries = toNumber(argValue("--max-countries", "0"), 0);
   const delayMs = toNumber(argValue("--delay-ms", String(DEFAULT_DELAY_MS)), DEFAULT_DELAY_MS);
@@ -264,8 +289,11 @@ async function main() {
       // Replace short code with page heading for a user-friendly country name.
       const $ = cheerio.load(html);
       const heading = cleanText($("h1").first().text() || "");
-      const prettyCountryName = heading
-        .replace(/^best universities in\s+/i, "")
+      const prettyCountryName = [
+        /^best univers(?:ity|ities) in\s+/i,
+        /^list of \d+ best univers(?:ity|ities) in\s+/i,
+        /^top \d+ best univers(?:ity|ities) in\s+/i
+      ].reduce((value, pattern) => value.replace(pattern, ""), heading)
         .replace(/\s*\[[^\]]+\]\s*$/i, "")
         .trim();
 
@@ -275,8 +303,31 @@ async function main() {
       };
 
       const cards = extractUniversityCards(html, normalizedCountry);
+      const enrichedCards = [];
 
       for (const uni of cards) {
+        if (normalizedCountry.slug === "us") {
+          try {
+            const uniHtml = await fetchHtml(uni.universityUrl);
+            uni.admissions = extractAdmissions(uniHtml);
+          } catch (admissionsError) {
+            uni.admissions = {
+              averageSat: uni.details?.["Average SAT"] || "",
+              averageAct: uni.details?.["Average ACT"] || "",
+              requirements: {},
+              error: String(admissionsError)
+            };
+          }
+        }
+
+        enrichedCards.push(uni);
+
+        if (normalizedCountry.slug === "us") {
+          await sleep(Math.min(100, delayMs));
+        }
+      }
+
+      for (const uni of enrichedCards) {
         if (!universitiesByUrl.has(uni.universityUrl)) {
           universitiesByUrl.set(uni.universityUrl, uni);
         }
@@ -284,7 +335,7 @@ async function main() {
 
       countrySummaries.push({
         ...normalizedCountry,
-        importedUniversities: cards.length
+        importedUniversities: enrichedCards.length
       });
     } catch (error) {
       countrySummaries.push({

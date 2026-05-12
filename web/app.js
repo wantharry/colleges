@@ -111,7 +111,7 @@ function activeItems() {
   return filtered;
 }
 
-function cardHtml(item) {
+function listItemHtml(item, index) {
   const tags = [
     item.worldRank ? `World #${item.worldRank}` : null,
     item.countryRank ? `${item.country} #${item.countryRank}` : null,
@@ -119,17 +119,70 @@ function cardHtml(item) {
     item.city || null
   ].filter(Boolean);
 
+  const admissions = item.countrySlug === "us" ? item.admissions || {} : null;
+  const requirements = admissions?.requirements || {};
+  const requirementOrder = [
+    "Recommendations",
+    "Secondary school record",
+    "College-preparatory program",
+    "Formal demonstration of competencies",
+    "Other Tests",
+    "Secondary school GPA",
+    "Secondary school rank",
+    "TOEFL"
+  ];
+  const requirementTags = admissions
+    ? requirementOrder
+        .map((label) => {
+          const value = requirements[label];
+          if (!value) {
+            return null;
+          }
+
+          if (label === "TOEFL") {
+            return `${label}: ${value} (typically for non-U.S. residents)`;
+          }
+
+          return `${label}: ${value}`;
+        })
+        .filter(Boolean)
+    : [];
+
+  const sat = item.details?.["Average SAT"] || admissions?.averageSat || "Not listed";
+  const act = item.details?.["Average ACT"] || admissions?.averageAct || "Not listed";
+  const gpa = requirements["Secondary school GPA"] || "Not listed";
+
   return `
-    <article class="card">
-      <h3>${item.name}</h3>
-      <p class="small">${item.country}</p>
-      <div class="tags">
-        ${tags.map((tag) => `<span class="tag">${tag}</span>`).join("")}
+    <li class="university-item">
+      <div class="university-index">${index + 1}</div>
+      <div class="university-body">
+        <h3>${item.name}</h3>
+        <p class="small">${item.country}</p>
+        ${admissions ? `
+          <div class="admissions">
+            <div class="admissions-head">
+              <span class="admissions-title">U.S. admissions snapshot</span>
+            </div>
+            <div class="admissions-stats">
+              <span class="tag">SAT: ${sat}</span>
+              <span class="tag">ACT: ${act}</span>
+              <span class="tag">GPA: ${gpa}</span>
+            </div>
+            ${requirementTags.length ? `
+              <div class="admissions-copy">
+                <p class="small admissions-copy-title">Other requirements</p>
+                <ul class="admissions-list small">
+                  ${requirementTags.map((tag) => `<li>${tag}</li>`).join("")}
+                </ul>
+              </div>
+            ` : ""}
+          </div>
+        ` : ""}
+        <div class="tags">
+          ${tags.map((tag) => `<span class="tag">${tag}</span>`).join("")}
+        </div>
       </div>
-      <p class="small">
-        <a href="${item.universityUrl}" target="_blank" rel="noreferrer">Open EduRank profile</a>
-      </p>
-    </article>
+    </li>
   `;
 }
 
@@ -142,7 +195,11 @@ function render() {
     return;
   }
 
-  els.list.innerHTML = items.slice(0, 500).map(cardHtml).join("");
+  els.list.innerHTML = `
+    <ol class="university-list">
+      ${items.map((item, index) => listItemHtml(item, index)).join("")}
+    </ol>
+  `;
 }
 
 function setMeta() {

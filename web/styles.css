@@ -130,42 +130,117 @@ button {
   cursor: pointer;
 }
 
-.cards {
-  margin-top: 1rem;
+.university-list {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 0.8rem;
+  gap: 0.75rem;
 }
 
-.card {
+.university-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.9rem;
+  align-items: start;
   border: 1px solid var(--line);
   border-radius: 14px;
-  padding: 0.8rem;
+  padding: 0.9rem;
   background: #fff;
 }
 
-.card h3 {
+.university-index {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: #eef8f4;
+  color: #1b4e40;
+  font-weight: 700;
+  flex: none;
+}
+
+.university-body {
+  min-width: 0;
+}
+
+.university-body h3 {
   margin: 0;
   font-size: 1rem;
 }
 
-.card a {
+.university-body a {
   color: var(--accent);
   text-decoration: none;
 }
 
-.card a:hover {
+.university-body a:hover {
   text-decoration: underline;
 }
 
-.small {
-  margin-top: 0.35rem;
+.admissions {
+  margin: 0.55rem 0 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid #d6dfda;
+  border-radius: 12px;
+  background: #f7fbf9;
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+.admissions-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.admissions-title {
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 0.74rem;
+}
+
+.admissions-note {
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: 0.72rem;
+}
+
+.admissions-stats {
+  margin-top: 0.55rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.admissions-copy {
+  margin-top: 0.5rem;
+}
+
+.admissions-copy-title {
+  margin: 0 0 0.35rem;
+  font-size: 0.72rem;
+}
+
+.admissions-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.72rem;
+}
+
+.admissions-list li + li {
+  margin-top: 0.2rem;
+}
+
+.admissions .tag {
+  font-size: 0.68rem;
+  padding: 0.12rem 0.4rem;
 }
 
 .tags {
-  margin-top: 0.45rem;
+  margin-top: 1rem;
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
@@ -192,6 +267,10 @@ button {
   }
 
   .controls {
+    grid-template-columns: 1fr;
+  }
+
+  .university-item {
     grid-template-columns: 1fr;
   }
 }

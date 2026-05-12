@@ -37,6 +37,12 @@ node scripts/fetch-edurank.mjs --max-countries 25 --delay-ms 500
 ## Start UI
 
 ```bash
+npm run dev
+```
+
+Or:
+
+```bash
 npm start
 ```
 
