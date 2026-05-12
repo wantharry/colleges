@@ -2,3 +2,4 @@ node_modules/
 web/data/
 data/
 *.log
+edurank_*.html
