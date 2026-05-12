@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>College Explorer (Local EduRank Data)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="hero">
+        <p class="eyebrow">Local dataset</p>
+        <h1>College Explorer</h1>
+        <p class="subtitle">
+          Browse EduRank colleges with fast local filters. Results update instantly as you type and select.
+        </p>
+        <div class="meta" id="meta"></div>
+      </section>
+
+      <section class="controls">
+        <label>
+          Search college
+          <input id="search" type="search" placeholder="Harvard, Oxford, Engineering..." />
+        </label>
+
+        <label>
+          Country
+          <select id="country"></select>
+        </label>
+
+        <label>
+          Region / State
+          <select id="region"></select>
+        </label>
+
+        <label>
+          Max world rank
+          <input id="maxRank" type="range" min="1" max="2000" value="500" />
+          <span id="maxRankValue">500</span>
+        </label>
+
+        <label>
+          Sort by
+          <select id="sortBy">
+            <option value="worldRank">World rank (best first)</option>
+            <option value="countryRank">Country rank (best first)</option>
+            <option value="name">Name (A-Z)</option>
+          </select>
+        </label>
+      </section>
+
+      <section class="results">
+        <div class="results-head">
+          <h2 id="count">Loading...</h2>
+          <button id="reset" type="button">Reset filters</button>
+        </div>
+        <div id="list" class="cards"></div>
+      </section>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
