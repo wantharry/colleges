@@ -189,11 +189,16 @@ function extractUniversityCards(html, countryMeta) {
     const countryRank = extractNumber(countryRankText);
 
     let worldRank = null;
+    let naRank = null;
     card.find(".uni-card__rank").each((__, rankNode) => {
       const rankEl = $(rankNode);
       const rankText = cleanText(rankEl.text()).toLowerCase();
       if (rankText.includes("world")) {
         worldRank = extractNumber(rankText);
+      } else if (rankText.includes("north america") || rankText.includes("europe") ||
+                 rankText.includes("asia") || rankText.includes("latin america") ||
+                 rankText.includes("africa") || rankText.includes("oceania")) {
+        naRank = extractNumber(rankText);
       }
     });
 
@@ -222,6 +227,7 @@ function extractUniversityCards(html, countryMeta) {
       countryPageUrl: countryMeta.url,
       countryRank,
       worldRank,
+      naRank,
       region,
       city,
       logoUrl,
@@ -230,6 +236,23 @@ function extractUniversityCards(html, countryMeta) {
   });
 
   return rows;
+}
+
+function extractSubGeoLinks(html, parentSlug) {
+  const $ = cheerio.load(html);
+  const links = new Set();
+  const prefix = `/geo/${parentSlug}/`;
+
+  $(`a[href^="${prefix}"]`).each((_, el) => {
+    const href = absoluteUrl($(el).attr("href") || "");
+    const rest = href.replace(`https://edurank.org${prefix}`, "").replace(/^\//, "").replace(/\/$/, "");
+    // Only include single-level sub-pages (no further slashes), skip empty (= parent)
+    if (rest && !rest.includes("/")) {
+      links.add(absoluteUrl(`${prefix}${rest}/`));
+    }
+  });
+
+  return [...links];
 }
 
 function extractAdmissions(html) {
@@ -249,10 +272,18 @@ function extractAdmissions(html) {
   const description = cleanText($("meta[name='description']").attr("content") || "");
   const satMatch = description.match(/average SAT - ([\d,]+)/i);
   const actMatch = description.match(/average ACT - ([\d,]+)/i);
+  const topicsMatch = description.match(/main academic topics:\s*([^\.]+)/i);
+  const mainAcademicTopics = topicsMatch
+    ? topicsMatch[1]
+        .split(/,| and /i)
+        .map((topic) => cleanText(topic))
+        .filter(Boolean)
+    : [];
 
   return {
     averageSat: satMatch ? satMatch[1].replace(/,/g, "") : "",
     averageAct: actMatch ? actMatch[1].replace(/,/g, "") : "",
+    mainAcademicTopics,
     requirements
   };
 }
@@ -302,10 +333,32 @@ async function main() {
         name: prettyCountryName || country.name
       };
 
-      const cards = extractUniversityCards(html, normalizedCountry);
+      // For U.S., also scrape state sub-pages to get all listed universities.
+      let allCards = extractUniversityCards(html, normalizedCountry);
+      if (normalizedCountry.slug === "us") {
+        const subGeoLinks = extractSubGeoLinks(html, "us");
+        console.log(`  Found ${subGeoLinks.length} US state sub-pages`);
+        for (const subUrl of subGeoLinks) {
+          try {
+            await sleep(delayMs);
+            const subHtml = await fetchHtml(subUrl);
+            const subCards = extractUniversityCards(subHtml, normalizedCountry);
+            for (const c of subCards) {
+              // Only add if not already seen from the main page
+              if (!allCards.some((x) => x.universityUrl === c.universityUrl)) {
+                allCards.push(c);
+              }
+            }
+          } catch (subError) {
+            console.warn(`  Failed to fetch ${subUrl}: ${subError.message}`);
+          }
+        }
+        console.log(`  Total US universities before admissions: ${allCards.length}`);
+      }
+
       const enrichedCards = [];
 
-      for (const uni of cards) {
+      for (const uni of allCards) {
         if (normalizedCountry.slug === "us") {
           try {
             const uniHtml = await fetchHtml(uni.universityUrl);

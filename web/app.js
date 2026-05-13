@@ -8,7 +8,8 @@ const state = {
     country: "all",
     region: "all",
     maxRank: 500,
-    sortBy: "worldRank"
+    sortBy: "worldRank",
+    track: "all"
   }
 };
 
@@ -20,10 +21,74 @@ const els = {
   maxRank: document.querySelector("#maxRank"),
   maxRankValue: document.querySelector("#maxRankValue"),
   sortBy: document.querySelector("#sortBy"),
+  track: document.querySelector("#track"),
   count: document.querySelector("#count"),
   list: document.querySelector("#list"),
   reset: document.querySelector("#reset")
 };
+
+const TRACK_KEYWORDS = {
+  engineering: ["engineering", "technology", "polytechnic", "technical", "applied sciences"],
+  medical: [
+    "medicine",
+    "medical",
+    "health",
+    "nursing",
+    "pharmacy",
+    "dental",
+    "veterinary",
+    "clinical",
+    "biomedical",
+    "public health",
+    "life sciences"
+  ],
+  arts: ["arts", "design", "music", "fine arts", "performing", "drama", "humanities"]
+};
+
+function detectTracks(item) {
+  const topics = Array.isArray(item.admissions?.mainAcademicTopics)
+    ? item.admissions.mainAcademicTopics
+    : [];
+
+  const haystack = [
+    item.name || "",
+    item.region || "",
+    item.city || "",
+    ...Object.keys(item.details || {}),
+    ...Object.values(item.details || {}),
+    ...topics
+  ].join(" ").toLowerCase();
+
+  const matches = [];
+
+  for (const [track, keywords] of Object.entries(TRACK_KEYWORDS)) {
+    if (keywords.some((keyword) => haystack.includes(keyword))) {
+      matches.push(track);
+    }
+  }
+
+  return matches.length ? matches : ["general"];
+}
+
+function primaryTrack(item) {
+  return detectTracks(item)[0];
+}
+
+function trackLabel(track) {
+  if (track === "engineering") {
+    return "Engineering";
+  }
+
+  if (track === "medical") {
+    return "Medical";
+  }
+
+  if (track === "arts") {
+    return "Arts";
+  }
+
+  return "General";
+}
 
 function numOrHuge(value) {
   return Number.isFinite(value) ? value : Number.MAX_SAFE_INTEGER;
@@ -87,6 +152,11 @@ function activeItems() {
       return false;
     }
 
+    const tracks = detectTracks(item);
+    if (state.filters.track !== "all" && !tracks.includes(state.filters.track)) {
+      return false;
+    }
+
     if (!query) {
       return true;
     }
@@ -112,8 +182,19 @@ function activeItems() {
 }
 
 function listItemHtml(item, index) {
+  // Fallback: extract world rank from details if top-level worldRank is missing
+  let worldRank = item.worldRank;
+  if (!worldRank && item.details) {
+    for (const val of Object.values(item.details)) {
+      const m = String(val).match(/^#(\d+)\s+in\s+the\s+world$/i);
+      if (m) { worldRank = parseInt(m[1], 10); break; }
+    }
+  }
+
   const tags = [
-    item.worldRank ? `World #${item.worldRank}` : null,
+    trackLabel(primaryTrack(item)),
+    worldRank ? `World #${worldRank}` : null,
+    item.naRank ? `N. America #${item.naRank}` : null,
     item.countryRank ? `${item.country} #${item.countryRank}` : null,
     item.region || null,
     item.city || null
@@ -151,6 +232,7 @@ function listItemHtml(item, index) {
   const sat = item.details?.["Average SAT"] || admissions?.averageSat || "Not listed";
   const act = item.details?.["Average ACT"] || admissions?.averageAct || "Not listed";
   const gpa = requirements["Secondary school GPA"] || "Not listed";
+  const acceptanceRate = item.details?.["Acceptance Rate"] || "";
 
   return `
     <li class="university-item">
@@ -164,6 +246,7 @@ function listItemHtml(item, index) {
               <span class="admissions-title">U.S. admissions snapshot</span>
             </div>
             <div class="admissions-stats">
+              ${acceptanceRate ? `<span class="tag">Acceptance: ${acceptanceRate}</span>` : ""}
               <span class="tag">SAT: ${sat}</span>
               <span class="tag">ACT: ${act}</span>
               <span class="tag">GPA: ${gpa}</span>
@@ -236,13 +319,19 @@ function wireEvents() {
     render();
   });
 
+  els.track.addEventListener("change", () => {
+    state.filters.track = els.track.value;
+    render();
+  });
+
   els.reset.addEventListener("click", () => {
     state.filters = {
       search: "",
       country: "all",
       region: "all",
       maxRank: 500,
-      sortBy: "worldRank"
+      sortBy: "worldRank",
+      track: "all"
     };
 
     els.search.value = "";
@@ -251,6 +340,7 @@ function wireEvents() {
     els.maxRank.value = "500";
     els.maxRankValue.textContent = "500";
     els.sortBy.value = "worldRank";
+    els.track.value = "all";
 
     render();
   });
